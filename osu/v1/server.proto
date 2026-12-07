@@ -11,6 +11,14 @@ message Message {
   string text      = 2;
   string recipient = 3;
   int32  sender_id = 4;
+  // Lazer chat metadata. Stable ignores these fields; the lazer notification
+  // serializer needs them to build a chat.message.new event without a second
+  // lookup. All four are zero for messages that have no lazer representation.
+  int64  channel_id = 5;
+  int64  message_id = 6;
+  // Unix milliseconds. Stable's Message has no timestamp field.
+  int64  timestamp  = 7;
+  bool   is_action  = 8;
 }
 
 message ScoreFrame {
@@ -98,6 +106,19 @@ message Channel {
   string name    = 1;
   string topic   = 2;
   int32  players = 3;
+}
+
+// LazerChannel is the lazer-side view of a managedChat channel. scope is the
+// internal string key (#osu, mp.1.chat, ...) used for routing; channel_id is the
+// numeric id the lazer client knows the channel by.
+message LazerChannel {
+  int64  channel_id           = 1;
+  string scope                = 2;
+  string name                 = 3;
+  string description          = 4;
+  int32  type                 = 5;
+  int32  active_user_count    = 6;
+  int32  message_length_limit = 7;
 }
 
 message UserStats {
@@ -626,6 +647,28 @@ message ServerGoSpectatorRequest {
   int32  host_user_id = 3;
 }
 
+// ValidateLazerSession resolves the bearer token the lazer client used to open
+// its notification WebSocket. The router calls this before accepting the
+// connection; the channel list is the set of scopes the connection subscribes
+// to. An empty user_id means the token is not a valid lazer session.
+message ValidateLazerSessionRequest {
+  string token = 1;
+}
+
+message ValidateLazerSessionResponse {
+  int32                  user_id  = 1;
+  string                 username = 2;
+  repeated LazerChannel  channels = 3;
+}
+
+// LazerSessionClosed is sent when a lazer notification WebSocket disconnects.
+// The session itself (the OAuth token) survives: the client may reconnect
+// without logging in again.
+message LazerSessionClosedRequest {
+  string router  = 1;
+  string session = 2;
+}
+
 service TSService {
   // Streaming for bancho protocol packets
   rpc Up(stream C2SEnvelopeTS) returns (Empty);
@@ -647,6 +690,11 @@ service TSService {
    * When router restart it will lost its routing table, request required contexts to restore state.
    */
   rpc RequestUserRoutingState(UserRoutingStateRequest) returns (UserRoutingStateResponse);
+
+  // Lazer notification WebSocket lifecycle. The router owns the connection; TS
+  // owns the session and the managedChat context behind it.
+  rpc ValidateLazerSession(ValidateLazerSessionRequest) returns (ValidateLazerSessionResponse);
+  rpc LazerSessionClosed(LazerSessionClosedRequest) returns (Empty);
 }
 
 message Empty{}
