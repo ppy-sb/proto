@@ -19,6 +19,9 @@ message Message {
   // Unix milliseconds. Stable's Message has no timestamp field.
   int64  timestamp  = 7;
   bool   is_action  = 8;
+  // Client-generated deduplication id (lazer local echo). The router falls
+  // back to a message-id-derived value when a backend leaves it empty.
+  string uuid       = 9;
 }
 
 message ScoreFrame {
