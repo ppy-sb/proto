@@ -122,6 +122,8 @@ message LazerChannel {
   int32  type                 = 5;
   int32  active_user_count    = 6;
   int32  message_length_limit = 7;
+  // Other members for private channels; empty for public channels.
+  repeated int32 users        = 8;
 }
 
 message UserStats {
@@ -358,6 +360,11 @@ message S2CGetAttention {}
 
 message S2CNotification { string message = 1; }
 
+// S2CLazerChannelJoin is addressed to one lazer session (envelope scope = the
+// session token) and carries the full per-viewer channel object, including the
+// peer's name and id for private channels.
+message S2CLazerChannelJoin { LazerChannel channel = 1; }
+
 message S2CUpdateMatch { MultiplayerMatch match = 1; bool include_password = 2; }
 
 message S2CNewMatch { MultiplayerMatch match = 1; }
@@ -536,6 +543,7 @@ message S2CEnvelope {
     CustomS2CMatchLeave             match_leave                          = 101;
     CustomS2CSpectateStart          spectate_start                       = 102;
     CustomS2CSpectateStop           spectate_stop                        = 103;
+    S2CLazerChannelJoin             lazer_channel_join                  = 104;
   }
 }
 // ============================================================================
