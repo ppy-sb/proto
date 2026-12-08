@@ -363,7 +363,38 @@ message S2CNotification { string message = 1; }
 // S2CLazerChannelJoin is addressed to one lazer session (envelope scope = the
 // session token) and carries the full per-viewer channel object, including the
 // peer's name and id for private channels.
+//
+// Deprecated: use SessionJoinedChannel. Kept until the old router path is gone.
 message S2CLazerChannelJoin { LazerChannel channel = 1; }
+
+// A session is now a member of a channel. The envelope scope is the target
+// session token; the channel view is the per-viewer object.
+message SessionJoinedChannel {
+  string session = 1;
+  LazerChannel channel = 2;
+  // explicit | auto | multiplayer | spectator | private-open
+  string reason = 3;
+}
+
+// A session is no longer a member of a channel. Stable cannot encode the
+// reason; lazer receives the same channel view as the join.
+message SessionLeftChannel {
+  string session = 1;
+  LazerChannel channel = 2;
+  // part | kick | match-end | spectate-end | private-close
+  string reason = 3;
+}
+
+// Routing-only subscription changes, with no user-visible join/part event.
+message SessionSubscribedScope {
+  string session = 1;
+  string scope = 2;
+}
+
+message SessionUnsubscribedScope {
+  string session = 1;
+  string scope = 2;
+}
 
 message S2CUpdateMatch { MultiplayerMatch match = 1; bool include_password = 2; }
 
@@ -544,6 +575,10 @@ message S2CEnvelope {
     CustomS2CSpectateStart          spectate_start                       = 102;
     CustomS2CSpectateStop           spectate_stop                        = 103;
     S2CLazerChannelJoin             lazer_channel_join                  = 104;
+    SessionJoinedChannel            session_joined_channel              = 105;
+    SessionLeftChannel              session_left_channel                = 106;
+    SessionSubscribedScope          session_subscribed_scope            = 107;
+    SessionUnsubscribedScope        session_unsubscribed_scope          = 108;
   }
 }
 // ============================================================================
