@@ -259,6 +259,17 @@ message C2STournamentJoinMatchChannel { int32 match_id = 1; }
 
 message C2STournamentLeaveMatchChannel { int32 match_id = 1; }
 
+// LazerPlayEnded is the TS copy of the spectator hub's EndPlaySessionV2. The
+// lazer client has no ChangeAction packet, so this is the only client-originated
+// signal that a play ended. TS uses it to send UserScoreProcessed to the
+// player's SignalR session after the score PUT is committed. The envelope
+// session is the OAuth session id, not the SignalR connection token.
+message C2SLazerPlayEnded {
+  int32               user_id     = 1;
+  int64               score_token = 2;
+  SpectatorFinalState final_state = 3;
+}
+
 // Full C2S envelope
 message C2SEnvelopeTS {
   string router_id = 1;
@@ -286,6 +297,7 @@ message C2SEnvelopeTS {
     C2STournamentMatchInfoRequest  tournament_match_info_request  = 54;
     C2STournamentJoinMatchChannel  tournament_join_match_channel  = 55;
     C2STournamentLeaveMatchChannel tournament_leave_match_channel = 56;
+    C2SLazerPlayEnded              lazer_play_ended                = 57;
   }
 }
 
@@ -781,23 +793,10 @@ message CleanupSessionRelatedStatesRequest {
   repeated string sessions = 1;  // list of scope/token strings
 }
 
-// LazerScoreProcessed is sent by TS after a passed lazer score is committed.
-// Go fans it out as UserScoreProcessed to the user's current spectators.
-message LazerScoreProcessedRequest {
-  int32 user_id     = 1;
-  int64 score_id    = 2;
-  // The score token names the play whose EndPlay registered the receiving
-  // connection. The player's own connection gets UserScoreProcessed; this is
-  // not a watcher fan-out.
-  int64 score_token = 3;
-}
-
 service GOService {
   // Streaming for bancho protocol packets
   rpc Up(stream C2SEnvelopeGo) returns (Empty);
   rpc Down(ListenRequest) returns (stream S2CEnvelope);
   // TS is about to tear down these sessions — clean up match/spectator state Go holds.
   rpc CleanupSessionRelatedStates(CleanupSessionRelatedStatesRequest) returns (Empty);
-  // TS has committed a passed lazer score; refresh its spectators' score card.
-  rpc LazerScoreProcessed(LazerScoreProcessedRequest) returns (Empty);
 }
