@@ -723,6 +723,23 @@ message LazerSessionClosedRequest {
   string session = 2;
 }
 
+// LazerReplayReady carries the completed frame segment of one lazer play from
+// osu-server-go to TS. The frame segment is already LZMA-encoded in the stable
+// .osr layout; TS adds only the legacy header and stores the file.
+message LazerReplayReadyRequest {
+  int64               score_token = 1;
+  int32               user_id     = 2;
+  SpectatorFinalState final_state = 3;
+  int32               duration_ms = 4;
+  bytes               lzma_frames = 5;
+  int32               frame_count = 6;
+}
+
+message LazerReplayReadyResponse {
+  bool   accepted = 1;
+  string reason   = 2;
+}
+
 service TSService {
   // Streaming for bancho protocol packets
   rpc Up(stream C2SEnvelopeTS) returns (Empty);
@@ -749,6 +766,9 @@ service TSService {
   // owns the session and the managedChat context behind it.
   rpc ValidateLazerSession(ValidateLazerSessionRequest) returns (ValidateLazerSessionResponse);
   rpc LazerSessionClosed(LazerSessionClosedRequest) returns (Empty);
+  // Called by Go when a passed lazer play has ended and its frame segment is
+  // ready. TS stages it until the score PUT exists, then builds the .osr.
+  rpc LazerReplayReady(LazerReplayReadyRequest) returns (LazerReplayReadyResponse);
 }
 
 message Empty{}
