@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package osu.v1;
 
+import "osu/v1/spectator.proto";
+
 // ============================================================================
 // Shared Types
 // ============================================================================
@@ -321,6 +323,9 @@ message C2SEnvelopeGo {
     C2SSendFrames      send_frames      = 42;
     C2SCantSpectate    cant_spectate    = 43;
     C2SActionChanged   action_changed   = 44;
+    // Router -> backend spectator calls. C2SEnvelopeGo.session is the
+    // router-issued SignalR connection token for this payload.
+    SpectatorCall      spectator        = 45;
   }
 }
 // ============================================================================
@@ -579,6 +584,9 @@ message S2CEnvelope {
     SessionLeftChannel              session_left_channel                = 106;
     SessionSubscribedScope          session_subscribed_scope            = 107;
     SessionUnsubscribedScope        session_unsubscribed_scope          = 108;
+    // Backend -> router spectator events. S2CEnvelope.scope is the target
+    // router-issued SignalR connection token for this payload.
+    SpectatorEvent                  spectator                           = 109;
   }
 }
 // ============================================================================

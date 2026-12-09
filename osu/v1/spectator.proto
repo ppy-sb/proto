@@ -1,0 +1,111 @@
+syntax = "proto3";
+
+package osu.v1;
+
+// SpectatorCall is the client-neutral router -> backend call for the live
+// spectator path. The envelope's session field carries the SignalR connection
+// token; payloads therefore do not repeat it.
+message SpectatorCall {
+  // Empty for SendFrameDataV2 (SignalR SendAsync). InvokeAsync methods carry
+  // their SignalR invocation id so the router can emit the completion.
+  string invocation_id = 1;
+
+  oneof payload {
+    SpectatorBeginPlay        begin_play        = 10;
+    SpectatorSendFrames       send_frames       = 11;
+    SpectatorEndPlay          end_play          = 12;
+    SpectatorWatch            watch             = 13;
+    SpectatorConnectionClosed connection_closed = 14;
+  }
+}
+
+enum SpectatorFinalState {
+  // buf:lint:ignore ENUM_ZERO_VALUE_SUFFIX
+  SPECTATOR_FINAL_STATE_IDLE   = 0;
+  SPECTATOR_FINAL_STATE_PLAYING = 1;
+  SPECTATOR_FINAL_STATE_PAUSED = 2;
+  SPECTATOR_FINAL_STATE_PASSED = 3;
+  SPECTATOR_FINAL_STATE_FAILED = 4;
+  SPECTATOR_FINAL_STATE_QUIT   = 5;
+}
+
+message SpectatorBeginPlay {
+  int32  user_id     = 1;
+  string username    = 2;
+  int64  score_token = 3;
+  bytes  state       = 4;
+}
+
+message SpectatorSendFrames {
+  int32  user_id     = 1;
+  int64  score_token = 2;
+  bytes  bundle      = 3;
+}
+
+message SpectatorEndPlay {
+  int32                user_id     = 1;
+  int64                score_token = 2;
+  SpectatorFinalState  final_state = 3;
+}
+
+message SpectatorWatch {
+  int32  user_id        = 1;
+  string username       = 2;
+  int32  target_user_id = 3;
+  bool   end            = 4;
+}
+
+message SpectatorConnectionClosed {
+  int32 user_id = 1;
+}
+
+// SpectatorEvent is the client-neutral backend -> router event. The envelope's
+// scope field carries the target SignalR connection token.
+message SpectatorEvent {
+  oneof payload {
+    SpectatorPlayStarted     play_started     = 1;
+    SpectatorFrames          frames           = 2;
+    SpectatorPlayEnded       play_ended       = 3;
+    SpectatorWatchStarted    watch_started    = 4;
+    SpectatorWatchEnded      watch_ended      = 5;
+    SpectatorScoreProcessed  score_processed  = 6;
+    SpectatorCompletion      completion       = 7;
+  }
+}
+
+message SpectatorPlayStarted {
+  int32 user_id = 1;
+  bytes state   = 2;
+}
+
+message SpectatorFrames {
+  int32 user_id = 1;
+  bytes bundle  = 2;
+}
+
+message SpectatorPlayEnded {
+  int32                user_id     = 1;
+  bytes                state       = 2;
+  SpectatorFinalState  final_state = 3;
+}
+
+message SpectatorWatchStarted {
+  int32  user_id      = 1;
+  int32  watcher_id   = 2;
+  string watcher_name = 3;
+}
+
+message SpectatorWatchEnded {
+  int32 user_id    = 1;
+  int32 watcher_id = 2;
+}
+
+message SpectatorScoreProcessed {
+  int32 user_id  = 1;
+  int64 score_id = 2;
+}
+
+message SpectatorCompletion {
+  string invocation_id = 1;
+  string error         = 2;
+}
